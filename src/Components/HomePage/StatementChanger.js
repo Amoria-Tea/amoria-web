@@ -1,4 +1,4 @@
-import { React, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 function StatementChanger(props) {
     const headingStatement = ['Natural', 'Fresh', 'Modern', 'Delish'];
