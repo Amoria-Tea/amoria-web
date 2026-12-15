@@ -4,7 +4,7 @@ import snail from "../SiteImg/snail-transparent.png";
 import xImg from "../SiteImg/Vector.png";
 import { motion } from "framer-motion";
 
-const ContactConfirmation = ({ setShowModal }) => {
+const ContactConfirmation = ({ setShowModal, children }) => {
   return (
     <Modal setShowModal={setShowModal}>
       <motion.div
@@ -15,8 +15,12 @@ const ContactConfirmation = ({ setShowModal }) => {
       >
         <img className="h-44 object-contain" src={snail} alt="logo" />
         <div className="bg-[#FFF9F0] md:text-xl text-md">
-          Thank you for submitting a form! Our team will review and will be in
-          touch with you soon!
+          {children || (
+            <>
+              Thank you for submitting a form! Our team will review and will be
+              in touch with you soon!
+            </>
+          )}
         </div>
         <button
           className="absolute md:h-10 h-6 md:top-5 md:right-5 top-3 right-3 flex flex-col gap-1 items-center"
