@@ -8,7 +8,7 @@ import { AnimatePresence } from "framer-motion";
 
 // Google reCAPTCHA v2 ("I'm not a robot") site key. This is the public key;
 // set it in .env / the host's build settings as REACT_APP_RECAPTCHA_SITE_KEY.
-const RECAPTCHA_SITE_KEY = process.env.REACT_APP_RECAPTCHA_SITE_KEY;
+const RECAPTCHA_SITE_KEY = import.meta.env.REACT_APP_RECAPTCHA_SITE_KEY;
 
 export const Contact = () => {
   const [subject, setSubject] = useState("");
