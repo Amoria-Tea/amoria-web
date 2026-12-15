@@ -1,4 +1,4 @@
-import { React, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 
 function Anc(props) {
   const [closed, setClosed] = useState("");

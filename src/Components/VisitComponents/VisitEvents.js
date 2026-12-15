@@ -33,14 +33,20 @@ const openLink = (link) => {
 
 const VisitEvents = () => {
   const [currDate] = useState(new Date());
+  const hasUpcoming = events.some((event) => event.end >= currDate);
 
   return (
     <>
     <h3 className="text-2xl font-bold flex justify-center mt-8">Upcoming Events!</h3>
     <div className="px-16 sm:px-32">
+      {!hasUpcoming && (
+        <p className="text-center mt-8">
+          No upcoming events right now. Check back soon!
+        </p>
+      )}
       <ul className="mt-8 flex flex-col gap-10">
         {events.map((event) => {
-          if (event.date.getMonth() === currDate.getMonth()) {
+          if (event.end >= currDate) {
             return (
               <li key={event.name} className="gap-2 flex flex-col">
                 <h4 className="cursor-pointer hover:underline decoration-dotted text-xl font-bold" 

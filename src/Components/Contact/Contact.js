@@ -1,10 +1,14 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
 import bobas from "../SiteImg/bulk order bbt.png";
 import "./ContactUs.css";
 import ContactConfirmation from "./ContactConfirmation";
 import { AnimatePresence } from "framer-motion";
 //api
+
+// Google reCAPTCHA v2 ("I'm not a robot") site key. This is the public key;
+// set it in .env / the host's build settings as REACT_APP_RECAPTCHA_SITE_KEY.
+const RECAPTCHA_SITE_KEY = process.env.REACT_APP_RECAPTCHA_SITE_KEY;
 
 export const Contact = () => {
   const [subject, setSubject] = useState("");
@@ -13,6 +17,7 @@ export const Contact = () => {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [location, setLocation] = useState("");
+  const [guests, setGuests] = useState("");
   const [messageOptional, setMessageOptional] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -24,8 +29,71 @@ export const Contact = () => {
   //fetch
   const form = useRef();
 
+  // --- reCAPTCHA ---
+  const captchaBox = useRef(null);
+  const captchaWidgetId = useRef(null);
+  const [captchaError, setCaptchaError] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+
+  useEffect(() => {
+    if (!RECAPTCHA_SITE_KEY) {
+      console.warn(
+        "REACT_APP_RECAPTCHA_SITE_KEY is not set: the contact form has no captcha."
+      );
+      return;
+    }
+
+    const renderWidget = () => {
+      // childElementCount guard avoids a double render (e.g. React StrictMode)
+      if (captchaBox.current && captchaBox.current.childElementCount === 0) {
+        captchaWidgetId.current = window.grecaptcha.render(captchaBox.current, {
+          sitekey: RECAPTCHA_SITE_KEY,
+          callback: () => setCaptchaError(false),
+        });
+      }
+    };
+
+    if (window.grecaptcha && window.grecaptcha.render) {
+      renderWidget();
+      return;
+    }
+
+    window.onRecaptchaLoad = renderWidget;
+    if (!document.getElementById("recaptcha-script")) {
+      const script = document.createElement("script");
+      script.id = "recaptcha-script";
+      script.src =
+        "https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit";
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+  }, []);
+
+  // A reCAPTCHA token is single-use, so clear the widget after every attempt.
+  const resetCaptcha = () => {
+    if (RECAPTCHA_SITE_KEY && window.grecaptcha) {
+      window.grecaptcha.reset(captchaWidgetId.current);
+    }
+  };
+
   const sendEmails = (e) => {
     e.preventDefault();
+
+    // Block submit until the captcha has been completed. The token is also
+    // sent along as "g-recaptcha-response" (the widget adds it to the form),
+    // which EmailJS verifies server-side once reCAPTCHA is enabled there.
+    if (RECAPTCHA_SITE_KEY) {
+      const token = window.grecaptcha
+        ? window.grecaptcha.getResponse(captchaWidgetId.current)
+        : "";
+      if (!token) {
+        setCaptchaError(true);
+        return;
+      }
+    }
+
+    setShowErrorModal(false);
     // send email to mike@amoriatea.com
     emailjs
     .sendForm(
@@ -44,10 +112,14 @@ export const Contact = () => {
           setPhone("");
           setMessage("");
           setLocation("");
+          setGuests("");
           setMessageOptional("");
+          resetCaptcha();
         },
         (error) => {
-          console.log(error.text);
+          console.log(error);
+          setShowErrorModal(true);
+          resetCaptcha();
         }
       );
   };
@@ -146,6 +218,30 @@ export const Contact = () => {
             </div>
 
             <div>
+              <label class="sr-only" for="guests">
+                Number of guests
+              </label>
+              <input
+                class="w-full rounded-lg shadow-md p-3 text-sm border-2 border-gray-100"
+                placeholder="Number of guests* (70 guest minimum)"
+                type="number"
+                id="guests"
+                name="guests"
+                min="70"
+                step="1"
+                required
+                value={guests}
+                onChange={(e) => setGuests(e.target.value)}
+                onInvalid={(e) =>
+                  e.target.setCustomValidity(
+                    "We have a 70 guest minimum for catering."
+                  )
+                }
+                onInput={(e) => e.target.setCustomValidity("")}
+              />
+            </div>
+
+            <div>
               <label class="sr-only" for="Subject">
                 Subject
               </label>
@@ -192,6 +288,17 @@ export const Contact = () => {
               ></textarea>
             </div>
 
+            {RECAPTCHA_SITE_KEY && (
+              <div class="flex flex-col items-end">
+                <div ref={captchaBox}></div>
+                {captchaError && (
+                  <p class="text-sm text-red-500 mt-2" role="alert">
+                    Please confirm you're not a robot.
+                  </p>
+                )}
+              </div>
+            )}
+
             <div class="mt-4 p-2 flex justify-end">
               <button type="submit" className="rounded-md p-2">
                 <span onSubmit={sent} className="ContactConfirm">
@@ -202,6 +309,15 @@ export const Contact = () => {
           </form>
           <AnimatePresence>
             {showModal && <ContactConfirmation setShowModal={setShowModal} />}
+            {showErrorModal && (
+              <ContactConfirmation setShowModal={setShowErrorModal}>
+                Oops. Technical Difficulties :') Please send an email to{" "}
+                <a class="underline" href="mailto:mike@amoriatea.com">
+                  mike@amoriatea.com
+                </a>{" "}
+                and we'll get to your catering request ASAP!
+              </ContactConfirmation>
+            )}
           </AnimatePresence>
         </div>
       </div>
